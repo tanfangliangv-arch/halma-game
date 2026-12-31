@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#eef6ff" />
+  <title>千万别点错 · 3D立体像素连爆</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body class="theme-sunny">
+  <!-- Bright Tactile Toybox Studio Backdrop -->
+  <div class="studio-bg" aria-hidden="true">
+    <div class="pastel-blob blob-1"></div>
+    <div class="pastel-blob blob-2"></div>
+    <div class="pastel-blob blob-3"></div>
+    <div class="dot-pattern"></div>
+  </div>
+
+  <!-- Fullscreen 3D WebGL Voxel Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Floating Dynamic Preview Tooltip & Chain Callouts -->
+  <div id="fx-layer" class="fx-layer" aria-hidden="true">
+    <div id="hover-pill" class="hover-pill hidden">
+      <span id="hover-dot" class="hover-dot"></span>
+      <span id="hover-text" class="hover-text">×12</span>
+      <span id="hover-chain-tag" class="hover-chain-tag hidden">⚡ 触发连锁!</span>
+    </div>
+    <div id="combo-stage" class="combo-stage"></div>
+  </div>
+
+  <!-- Top HUD: Crisp Zero-Overlap Tactile Toybox Bar -->
+  <header class="hud-top">
+    <div class="hud-left">
+      <button id="btn-levels" class="toy-card level-pill" type="button" title="选择关卡（50+ 递进难度）">
+        <span id="hud-level-badge" class="lv-chip">第1关</span>
+        <span class="level-pill-text">
+          <strong id="hud-level-name">一击清屏·像素爱心</strong>
+          <small id="hud-level-sub">新手引导 · 2色</small>
+        </span>
+        <span class="chevron">▾</span>
+      </button>
+    </div>
+
+    <div class="hud-center">
+      <div id="moves-card" class="toy-card moves-card">
+        <div class="moves-badge-box">
+          <span id="hud-moves-left" class="moves-num">2</span>
+        </div>
+        <div class="moves-info">
+          <div class="moves-row-top">
+            <span class="moves-title">剩余步数</span>
+            <span id="hud-danger-chip" class="danger-chip hidden">别点错!</span>
+          </div>
+          <div class="moves-bar-track">
+            <div id="hud-moves-bar" class="moves-bar-fill" style="width: 100%"></div>
+          </div>
+          <span id="hud-optimal-chip" class="optimal-txt">目标最优 1 步</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <button id="btn-bgm" class="toy-icon active" type="button" title="欢快背景音乐">
+        <span>🎵</span>
+      </button>
+      <button id="btn-sfx" class="toy-icon active" type="button" title="操作爆破音效">
+        <span>🔊</span>
+      </button>
+      <button id="btn-theme" class="toy-icon" type="button" title="切换美术风格">
+        <span>🎨</span>
+      </button>
+      <button id="btn-help" class="toy-icon" type="button" title="玩法规则">
+        <span>?</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Bottom HUD: Rule Banner + Progress + Tactile 3D Toy Dock -->
+  <footer class="hud-bottom">
+    <div class="status-strip">
+      <div class="rule-ribbon">
+        <span class="bolt">⚡</span>
+        <span>同色碰撞合并 <strong>≥6 块</strong> 自动连锁爆破 · 每关图案随机生成不重复</span>
+      </div>
+      <div class="toy-card progress-box">
+        <div class="progress-meta">
+          <span id="hud-viral-tip" class="viral-tip">找准黄金切入点，一次触发连锁清屏！</span>
+          <span id="hud-blocks-left" class="blocks-count">剩余 120 / 120 块</span>
+        </div>
+        <div class="progress-track">
+          <div id="hud-progress-fill" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dock-bar">
+      <button id="btn-undo" class="toy-btn" type="button" disabled>
+        <span class="dock-icon">↩</span>
+        <span class="dock-label">撤回</span>
+      </button>
+      <button id="btn-hint" class="toy-btn toy-btn-gold" type="button">
+        <span class="dock-icon">💡</span>
+        <span class="dock-label">提示</span>
+      </button>
+      <button id="btn-shuffle" class="toy-btn toy-btn-mint" type="button" title="同难度随机换一幅全新立体像素图">
+        <span class="dock-icon">🎲</span>
+        <span class="dock-label">换新图</span>
+      </button>
+      <button id="btn-restart" class="toy-btn" type="button">
+        <span class="dock-icon">↻</span>
+        <span class="dock-label">重来</span>
+      </button>
+      <button id="btn-reset-cam" class="toy-btn" type="button">
+        <span class="dock-icon">🎯</span>
+        <span class="dock-label">复位</span>
+      </button>
+    </div>
+    <p class="gesture-hint">点按/松手引爆色块 · 拖拽空白处自由 3D 旋转观赏</p>
+  </footer>
+
+  <!-- Start Splash Overlay -->
+  <div id="modal-start" class="modal-backdrop">
+    <div class="modal-card splash-card">
+      <div class="splash-badge">50+ 递进关卡 · 每关随机不重样 · 3D 积木连锁</div>
+      <h1 class="game-title">千万别点错</h1>
+      <p class="splash-tagline">欢快解压 · 烧脑决策 · 一键触发全屏 3D 连锁爆破！</p>
+      <div class="splash-rules">
+        <div class="rule-item">
+          <span class="rule-num c1">1</span>
+          <div>
+            <strong>选色波浪爆破</strong>
+            <p>点中任意方块，整片相邻同色 3D 积木瞬间飞溅炸碎</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-num c2">2</span>
+          <div>
+            <strong>掉落碰撞连爆</strong>
+            <p>上方积木下落并向中心合拢，同色碰撞合并 ≥6 块自动连锁爆破！</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-num c3">3</span>
+          <div>
+            <strong>50+ 关难度飙升</strong>
+            <p>从 2 色入门到 7 色魔王关，每关随机生成全新图案，步步惊心！</p>
+          </div>
+        </div>
+      </div>
+      <div class="splash-actions">
+        <button id="btn-play-now" class="primary-btn" type="button">
+          ▶ 开始闯关（开启欢快音乐与 3D 音效）
+        </button>
+        <div class="splash-sub-row">
+          <button id="btn-jump-panda" class="secondary-btn" type="button">🐼 第5关·大熊猫</button>
+          <button id="btn-jump-hard" class="secondary-btn" type="button">🔥 第25关·烧脑挑战</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 50+ Level Select Gallery Modal -->
+  <div id="modal-levels" class="modal-backdrop hidden">
+    <div class="modal-card gallery-card">
+      <div class="modal-header">
+        <div>
+          <h2>闯关地图（50+ 递进难度）</h2>
+          <p id="gallery-summary">36+ 种立体造型 × 随机配色 · 越往后颜色越多、步数越紧！</p>
+        </div>
+        <button id="btn-close-levels" class="close-btn" type="button">✕</button>
+      </div>
+      <div id="tier-tabs" class="tier-tabs">
+        <button class="tier-tab active" data-range="1-10" type="button">1–10 入门进阶</button>
+        <button class="tier-tab" data-range="11-25" type="button">11–25 连锁高手</button>
+        <button class="tier-tab" data-range="26-40" type="button">26–40 烧脑专家</button>
+        <button class="tier-tab" data-range="41-50" type="button">41–50 宗师魔王</button>
+      </div>
+      <div id="levels-grid" class="levels-grid"></div>
+      <div class="gallery-footer">
+        <button id="btn-gallery-endless" class="secondary-btn" type="button">♾️ 挑战无尽模式（第51+关 · 随机魔王图）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Out-of-Moves Result Modal -->
+  <div id="modal-result" class="modal-backdrop hidden">
+    <div class="modal-card result-card">
+      <div id="result-stars" class="result-stars">★★★</div>
+      <h2 id="result-title" class="result-title">完美清屏！</h2>
+      <p id="result-subtitle" class="result-subtitle">一击触发神级连锁，全场积木瞬间蒸发！</p>
+
+      <div class="result-stats">
+        <div class="stat-box">
+          <span class="stat-label">使用步数</span>
+          <strong id="stat-moves" class="stat-val">1 / 2</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">理论最优</span>
+          <strong id="stat-optimal" class="stat-val">1 步</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">最高连锁</span>
+          <strong id="stat-chain" class="stat-val">×2</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">剩余方块</span>
+          <strong id="stat-rem" class="stat-val">0</strong>
+        </div>
+      </div>
+
+      <div class="share-preview-box">
+        <div class="share-tag">📣 天然传播战绩卡</div>
+        <p id="share-copy-text" class="share-copy"></p>
+      </div>
+
+      <div id="result-actions-win" class="result-actions">
+        <button id="btn-next-level" class="primary-btn" type="button">下一关（难度升级 + 新图案）→</button>
+        <div class="result-sub-actions">
+          <button id="btn-share-win" class="secondary-btn" type="button">📤 复制/分享挑战好友</button>
+          <button id="btn-replay-win" class="ghost-btn" type="button">🎲 同级新图再战</button>
+        </div>
+      </div>
+
+      <div id="result-actions-fail" class="result-actions hidden">
+        <button id="btn-revive" class="primary-btn gold-btn" type="button">⚡ +2 步极限翻盘</button>
+        <div class="result-sub-actions">
+          <button id="btn-undo-fail" class="secondary-btn" type="button">↩ 撤回一步</button>
+          <button id="btn-retry-fail" class="secondary-btn" type="button">↻ 重开本图</button>
+          <button id="btn-shuffle-fail" class="ghost-btn" type="button">🎲 换张新图</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="modal-help" class="modal-backdrop hidden">
+    <div class="modal-card help-card">
+      <div class="modal-header">
+        <h2>玩法说明与高分秘诀</h2>
+        <button id="btn-close-help" class="close-btn" type="button">✕</button>
+      </div>
+      <div class="help-body">
+        <p><strong>1. 防误触预览：</strong>悬停或按住色块即可立体高亮整片同色连通块，并提前预警 <strong>⚡ 触发连锁!</strong>，滑开即可取消，真正做到「千万别点错」。</p>
+        <p><strong>2. 自动连锁共振：</strong>消除后上方积木下落、空列向中间合拢。当<strong>原本分离的同色积木碰撞合并且总数 ≥ 6 块</strong>，就会自动连爆（×2、×3、×5!!），不消耗步数！</p>
+        <p><strong>3. 50+ 递进关卡 & 随机不重样：</strong>随着关数提升，画布更大、颜色从 2 色飙升至 7 色、步数余量逐步收紧到 0 容错魔王关；点击底栏 <strong>🎲 换新图</strong> 随时生成全新图案！</p>
+        <p><strong>4. 自由 3D 观赏：</strong>按住空白处拖动可自由旋转 3D 积木雕塑视角。</p>
+      </div>
+      <button id="btn-help-ok" class="primary-btn" type="button">明白啦，继续爆破！</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
